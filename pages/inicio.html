@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Inicio - Antojos del Sol</title>
+  <title>Salón - Antojos del Sol</title>
 
   <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#f2663a" />
+  <meta name="theme-color" content="#e8505b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Antojos del Sol" />
@@ -14,76 +14,64 @@
 
   <link rel="stylesheet" href="../css/styles.css" />
   <link rel="stylesheet" href="../css/movil.css" />
+  <link rel="stylesheet" href="../css/sol.css" />
 </head>
-<body>
+<body class="sol">
   <div class="app-shell">
-    <header class="app-header app-header--inicio">
-      <div class="app-header__izquierda">
-        <img src="../icons/logo.png" alt="Antojos del Sol" class="logo-imagen--header" />
-        <h1 class="app-header__titulo">Antojos del Sol</h1>
-      </div>
+    <header id="barra" data-seccion="salon"></header>
 
-      <div class="app-header__derecha">
-        <span class="app-header__usuario" id="nombre-usuario-activo"></span>
-        <button class="boton-salir" id="boton-salir">Salir</button>
-      </div>
-    </header>
-
-    <main class="app-main">
-      <div class="app-main__header">
-        <h2>¿Qué quieres hacer?</h2>
-      </div>
-
-      <div id="aviso-codigos" class="aviso-respaldo oculto">
-        <span class="aviso-respaldo__icono">🔑</span>
-        <span class="aviso-respaldo__texto">Todavía nadie tiene código de venta. Crea uno por vendedor para saber quién hace cada venta.</span>
-        <a href="usuarios.html" class="aviso-respaldo__boton">Crear códigos</a>
-      </div>
-
-      <div class="inicio-grid">
-        <a href="venta.html" class="inicio-boton inicio-boton--vender">
-          <span class="inicio-boton__icono">🛒</span>
-          <span class="inicio-boton__texto">Vender</span>
-        </a>
-        <a href="caja.html" class="inicio-boton inicio-boton--caja">
-          <span class="inicio-boton__icono">💵</span>
-          <span class="inicio-boton__texto">Caja</span>
-        </a>
-        <a href="productos.html" class="inicio-boton inicio-boton--productos">
-          <span class="inicio-boton__icono">📦</span>
-          <span class="inicio-boton__texto">Productos</span>
-        </a>
-        <a href="clientes.html" class="inicio-boton inicio-boton--clientes">
-          <span class="inicio-boton__icono">👤</span>
-          <span class="inicio-boton__texto">Clientes</span>
-        </a>
-        <a href="reportes.html" class="inicio-boton inicio-boton--reportes oculto" id="boton-inicio-reportes">
-          <span class="inicio-boton__icono">📊</span>
-          <span class="inicio-boton__texto">Reportes</span>
-        </a>
-        <a href="respaldo.html" class="inicio-boton inicio-boton--respaldo oculto" id="boton-inicio-respaldo">
-          <span class="inicio-boton__icono">☁️</span>
-          <span class="inicio-boton__texto">Respaldo</span>
-        </a>
-        <a href="usuarios.html" class="inicio-boton inicio-boton--usuarios oculto" id="boton-inicio-usuarios">
-          <span class="inicio-boton__icono">⚙️</span>
-          <span class="inicio-boton__texto">Usuarios</span>
-        </a>
-      </div>
-
-      <div class="resumen-hoy-inicio">
-        <div class="resumen-hoy-inicio__item">
-          <span class="resumen-hoy-inicio__etiqueta">Estado de caja</span>
-          <span class="resumen-hoy-inicio__valor" id="resumen-estado-caja">Cargando...</span>
+    <main class="sol-main salon">
+      <section class="salon-hero">
+        <div class="salon-hero__texto">
+          <p class="salon-hero__fecha" id="resumen-fecha-hoy">—</p>
+          <h1 id="salon-saludo">Buenos días</h1>
+          <p class="salon-hero__sub">Toca una mesa para tomar su pedido o cobrarla.</p>
         </div>
-        <div class="resumen-hoy-inicio__item" id="resumen-ventas-hoy-wrap">
-          <span class="resumen-hoy-inicio__etiqueta">Ventas de hoy</span>
-          <span class="resumen-hoy-inicio__valor" id="resumen-ventas-hoy">Q 0.00</span>
+        <div class="salon-hero__datos">
+          <div class="dato-sol" id="resumen-ventas-hoy-wrap">
+            <span class="dato-sol__valor" id="resumen-ventas-hoy">Q 0.00</span>
+            <span class="dato-sol__etiqueta">Vendido hoy</span>
+          </div>
+          <div class="dato-sol">
+            <span class="dato-sol__valor" id="resumen-mesas">0/10</span>
+            <span class="dato-sol__etiqueta">Mesas ocupadas</span>
+          </div>
+          <a class="dato-sol dato-sol--enlace" href="cocina.html">
+            <span class="dato-sol__valor" id="resumen-cocina">0</span>
+            <span class="dato-sol__etiqueta">En cocina</span>
+          </a>
+          <a class="dato-sol dato-sol--enlace" href="caja.html">
+            <span class="dato-sol__valor dato-sol__valor--chico" id="resumen-estado-caja">…</span>
+            <span class="dato-sol__etiqueta">Caja</span>
+          </a>
         </div>
-        <div class="resumen-hoy-inicio__item">
-          <span class="resumen-hoy-inicio__etiqueta">Fecha</span>
-          <span class="resumen-hoy-inicio__valor" id="resumen-fecha-hoy">—</span>
-        </div>
+      </section>
+
+      <div class="salon-cuerpo">
+        <section class="salon-mesas" aria-labelledby="titulo-mesas">
+          <div class="salon-seccion-titulo">
+            <h2 id="titulo-mesas">Mesas</h2>
+            <div class="leyenda" aria-label="Colores">
+              <span><i class="punto punto--libre"></i>Libre</span>
+              <span><i class="punto punto--pendiente"></i>En espera</span>
+              <span><i class="punto punto--preparando"></i>Preparando</span>
+              <span><i class="punto punto--listo"></i>Listo</span>
+              <span><i class="punto punto--entregado"></i>Comiendo</span>
+            </div>
+          </div>
+          <div class="mesas-grid" id="mesas-grid"></div>
+        </section>
+
+        <aside class="salon-llevar" aria-labelledby="titulo-llevar">
+          <div class="salon-seccion-titulo">
+            <h2 id="titulo-llevar">Para llevar</h2>
+          </div>
+          <a href="venta.html?nuevo=llevar" class="boton-llevar-nuevo">
+            <span class="boton-llevar-nuevo__mas">+</span>
+            <span><strong>Nuevo pedido para llevar</strong><small>Mostrador, domicilio o Pedidos Ya</small></span>
+          </a>
+          <div id="lista-llevar" class="lista-llevar"></div>
+        </aside>
       </div>
       <p class="inicio-version" id="inicio-version"></p>
     </main>
@@ -92,6 +80,8 @@
   <script src="../js/sha256.js"></script>
   <script src="../js/db.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/barra.js"></script>
+  <script src="../js/cuentas.js"></script>
   <script src="../js/inicio.js"></script>
   <script src="../js/aviso-respaldo.js"></script>
   <script src="../js/registrar-sw.js"></script>

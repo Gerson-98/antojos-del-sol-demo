@@ -7,7 +7,7 @@
 // Orden en el que se exportan/importan los stores. Al importar se respeta
 // este orden para mantener prolijas las relaciones entre stores (aunque
 // IndexedDB no impone claves foráneas).
-const ORDEN_STORES = ['usuarios', 'productos', 'clientes', 'bancos', 'ajustes', 'cajas', 'ventas', 'detalle_venta', 'gastos'];
+const ORDEN_STORES = ['usuarios', 'productos', 'clientes', 'bancos', 'ajustes', 'cajas', 'ventas', 'detalle_venta', 'gastos', 'cuentas', 'comandas'];
 // Stores que todo respaldo debe traer; 'bancos' se agregó después, así que los
 // respaldos anteriores sin ese store siguen siendo válidos.
 const STORES_REQUERIDOS = ['usuarios', 'productos', 'clientes', 'cajas', 'ventas', 'detalle_venta', 'gastos'];
@@ -123,6 +123,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         detalle_venta: 'renglones de detalle de venta',
         cajas: 'cajas',
         gastos: 'gastos',
+        cuentas: 'mesas abiertas',
+        comandas: 'comandas de cocina',
       };
       const partes = ORDEN_STORES.map((store, i) => `${conteos[i].length} ${etiquetas[store]}`);
       resumenRespaldo.textContent = partes.join(', ') + '.';

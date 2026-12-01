@@ -6,7 +6,7 @@
   <title>Reportes - Antojos del Sol</title>
 
   <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#f2663a" />
+  <meta name="theme-color" content="#e8505b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Antojos del Sol" />
@@ -14,31 +14,11 @@
 
   <link rel="stylesheet" href="../css/styles.css" />
   <link rel="stylesheet" href="../css/movil.css" />
+  <link rel="stylesheet" href="../css/sol.css" />
 </head>
-<body>
+<body class="sol">
   <div class="app-shell">
-    <header class="app-header">
-      <div class="app-header__izquierda">
-        <img src="../icons/logo.png" alt="Antojos del Sol" class="logo-imagen--header" />
-        <h1 class="app-header__titulo">Antojos del Sol</h1>
-      </div>
-
-      <nav class="app-nav">
-        <a href="inicio.html">🏠 Inicio</a>
-        <a href="venta.html">🛒 Vender</a>
-        <a href="caja.html">💵 Caja</a>
-        <a href="productos.html">📦 Productos</a>
-        <a href="clientes.html">👤 Clientes</a>
-        <a href="reportes.html" class="activo" id="nav-reportes">📊 Reportes</a>
-        <a href="respaldo.html" id="nav-respaldo">☁️ Respaldo</a>
-        <a href="usuarios.html" id="nav-usuarios">⚙️ Usuarios</a>
-      </nav>
-
-      <div class="app-header__derecha">
-        <span class="app-header__usuario" id="nombre-usuario-activo"></span>
-        <button class="boton-salir" id="boton-salir">Salir</button>
-      </div>
-    </header>
+    <header id="barra" data-seccion="reportes"></header>
 
     <main class="app-main">
       <div class="app-main__header">
@@ -175,6 +155,7 @@
   <script src="../js/sha256.js"></script>
   <script src="../js/db.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/barra.js"></script>
   <script src="../js/pin.js"></script>
   <script src="../js/impresora-ble.js"></script>
   <script src="../js/reportes.js"></script>

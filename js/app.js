@@ -1,116 +1,28 @@
 /**
- * app.js — Lógica de la pantalla de login (index.html).
- * Si no existe ningún usuario todavía, muestra el formulario de
- * "crear cuenta de dueña" en lugar del login normal.
+ * app.js — Arranque de la demo (index.html). No hay inicio de sesión:
+ * carga los datos de ejemplo si hace falta, entra con el administrador
+ * y abre el salón. El perfil se puede cambiar desde la barra superior.
  */
-
 document.addEventListener('DOMContentLoaded', async () => {
-  const formLogin = document.getElementById('form-login');
-  const formSetup = document.getElementById('form-setup');
-  const errorLogin = document.getElementById('error-login');
-  const errorSetup = document.getElementById('error-setup');
-  const tituloApp = document.getElementById('titulo-app');
-  const subtituloApp = document.getElementById('subtitulo-app');
-
-  // Si ya hay una sesión activa, entra directo.
-  if (Auth.obtenerSesion()) {
-    window.location.href = 'pages/inicio.html';
-    return;
-  }
-
-  // Demo: la primera vez se cargan los datos de ejemplo y se entra directo.
+  const mensaje = document.getElementById('arranque-mensaje');
   try {
-    if (await DemoSeed.sembrarSiVacio()) {
-      await Auth.login('demo', 'demo');
-      window.location.href = 'pages/inicio.html';
-      return;
+    if (new URLSearchParams(location.search).has('restablecer')) {
+      mensaje.textContent = 'Cargando de nuevo los datos de ejemplo…';
+      await DemoSeed.restablecer();
+      try { localStorage.removeItem('antojos_contador_llevar'); } catch (e) { /* sin almacenamiento */ }
+    } else {
+      await DemoSeed.sembrarSiVacio();
     }
+    let sesion = Auth.obtenerSesion();
+    // La sesión guardada puede ser de datos anteriores (usuario ya no existe).
+    if (sesion) {
+      const usuario = await DB.obtenerPorId(DB.STORES.USUARIOS, sesion.id);
+      if (!usuario || usuario.activo === false) sesion = null;
+    }
+    if (!sesion) await Auth.entrarComo();
+    window.location.replace('pages/inicio.html');
   } catch (err) {
-    console.error('No se pudieron cargar los datos de ejemplo', err);
-  }
-
-  const botonRestablecer = document.getElementById('boton-restablecer-demo');
-  if (botonRestablecer) {
-    botonRestablecer.addEventListener('click', async () => {
-      if (!window.confirm('Se borrará lo que hayas hecho en la demo y se cargarán de nuevo los datos de ejemplo. ¿Continuar?')) return;
-      botonRestablecer.disabled = true;
-      try {
-        await DemoSeed.restablecer();
-        window.location.reload();
-      } catch (err) {
-        botonRestablecer.disabled = false;
-        window.alert('No se pudo restablecer la demo.');
-      }
-    });
-  }
-
-  const hayUsuarios = await Auth.existeAlgunUsuario();
-
-  if (hayUsuarios) {
-    formLogin.classList.remove('oculto');
-    formSetup.classList.add('oculto');
-  } else {
-    formLogin.classList.add('oculto');
-    formSetup.classList.remove('oculto');
-    tituloApp.textContent = 'Bienvenida';
-    subtituloApp.textContent = 'Crea la cuenta principal para empezar';
-  }
-
-  formLogin.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    ocultarError(errorLogin);
-
-    const usuario = document.getElementById('login-usuario').value.trim();
-    const password = document.getElementById('login-password').value;
-
-    try {
-      await Auth.login(usuario, password);
-      window.location.href = 'pages/inicio.html';
-    } catch (err) {
-      mostrarError(errorLogin, err.message);
-    }
-  });
-
-  formSetup.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    ocultarError(errorSetup);
-
-    const nombre = document.getElementById('setup-nombre').value.trim();
-    const usuario = document.getElementById('setup-usuario').value.trim();
-    const password = document.getElementById('setup-password').value;
-    const passwordConfirma = document.getElementById('setup-password-confirma').value;
-
-    if (password.length < 4) {
-      mostrarError(errorSetup, 'La contraseña debe tener al menos 4 caracteres.');
-      return;
-    }
-
-    if (password !== passwordConfirma) {
-      mostrarError(errorSetup, 'Las contraseñas no coinciden.');
-      return;
-    }
-
-    const botonSetup = formSetup.querySelector('button[type="submit"]');
-    if (botonSetup && botonSetup.disabled) return;
-    if (botonSetup) botonSetup.disabled = true;
-
-    try {
-      await Auth.crearUsuario({ nombre, usuario, password, rol: 'administrador' });
-      await Auth.login(usuario, password);
-      window.location.href = 'pages/inicio.html';
-    } catch (err) {
-      mostrarError(errorSetup, err.message);
-      if (botonSetup) botonSetup.disabled = false;
-    }
-  });
-
-  function mostrarError(elemento, mensaje) {
-    elemento.textContent = mensaje;
-    elemento.classList.add('visible');
-  }
-
-  function ocultarError(elemento) {
-    elemento.textContent = '';
-    elemento.classList.remove('visible');
+    console.error('No se pudo preparar la demo', err);
+    mensaje.textContent = 'No se pudo abrir la demo. Recarga la página.';
   }
 });

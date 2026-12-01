@@ -1,5 +1,7 @@
 /**
- * venta.js — Pantalla de punto de venta (pages/venta.html).
+ * venta.js — Tomar pedido (pages/venta.html): menú en fotos por categoría,
+ * comanda de la mesa (o del pedido para llevar), envío a cocina y cobro.
+ * La cuenta de cada mesa se guarda sola mientras se toma el pedido.
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -57,8 +59,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   let ultimaVentaParaRecibo = null;
 
   let productos = [];
-  let categoriaActiva = 'Todos';
-  let carrito = []; // { lineaId, productoId, nombre, precio, cantidad, extra, nota }
+  let categoriaActiva = null;
+  // { lineaId, productoId, nombre, precio, cantidad, extra, nota, enviado }
+  // enviado = cuántas unidades de la línea ya se mandaron a cocina.
+  let carrito = [];
+  let cuenta = null; // cuenta abierta (mesa o para llevar), ver cuentas.js
   let siguienteLineaId = 1;
   let metodoPago = null;
   let telefonoNegocio = '';
@@ -300,31 +305,57 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Carga de productos ----------
 
+  const ORDEN_CATEGORIAS = ['Desayunos', 'Antojitos', 'Bebidas', 'Postres'];
+  const TODO = 'Todo el menú';
+
   async function cargarProductos() {
     const todos = await DB.obtenerTodos(DB.STORES.PRODUCTOS);
     productos = todos.filter((p) => p.activo !== false);
-    productos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    productos.sort((a, b) => a.id - b.id);
     renderizarCategorias();
     renderizarGrilla();
   }
 
-  function renderizarCategorias() {
-    const categoriasSet = new Set();
+  function categoriasDisponibles() {
+    const set = new Set();
     productos.forEach((p) => {
-      if (p.categoria && p.categoria.trim()) categoriasSet.add(p.categoria.trim());
+      if (p.categoria && p.categoria.trim()) set.add(p.categoria.trim());
     });
-    const categorias = ['Todos', ...Array.from(categoriasSet).sort((a, b) => a.localeCompare(b))];
+    const conocidas = ORDEN_CATEGORIAS.filter((c) => set.has(c));
+    const otras = Array.from(set).filter((c) => !ORDEN_CATEGORIAS.includes(c)).sort((a, b) => a.localeCompare(b));
+    return [...conocidas, ...otras];
+  }
 
+  let urlsFotosCategorias = [];
+
+  function renderizarCategorias() {
+    const categorias = [...categoriasDisponibles(), TODO];
+    if (!categoriaActiva || !categorias.includes(categoriaActiva)) categoriaActiva = categorias[0];
+
+    urlsFotosCategorias.forEach((url) => URL.revokeObjectURL(url));
+    urlsFotosCategorias = [];
     categoriasEl.innerHTML = '';
     categorias.forEach((cat) => {
       const chip = document.createElement('button');
       chip.type = 'button';
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('aria-selected', cat === categoriaActiva ? 'true' : 'false');
       chip.className = 'chip-categoria' + (cat === categoriaActiva ? ' activo' : '');
-      chip.textContent = cat;
+      const muestra = cat === TODO ? null : productos.find((p) => (p.categoria || '').trim() === cat && p.imagenBlob);
+      let foto = '<span class="chip-categoria__foto chip-categoria__foto--todo" aria-hidden="true">☀</span>';
+      if (muestra) {
+        const url = URL.createObjectURL(muestra.imagenBlob);
+        urlsFotosCategorias.push(url);
+        foto = `<img class="chip-categoria__foto" src="${url}" alt="" />`;
+      }
+      const cantidad = cat === TODO ? productos.length : productos.filter((p) => (p.categoria || '').trim() === cat).length;
+      chip.innerHTML = `${foto}<span class="chip-categoria__texto">${escaparHtml(cat)}<small>${cantidad} platillos</small></span>`;
       chip.addEventListener('click', () => {
         categoriaActiva = cat;
+        buscadorVentaEl.value = '';
         renderizarCategorias();
         renderizarGrilla();
+        grillaEl.scrollTop = 0;
       });
       categoriasEl.appendChild(chip);
     });
@@ -333,15 +364,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   buscadorVentaEl.addEventListener('input', () => renderizarGrilla());
 
   function renderizarGrilla() {
-    const porCategoria =
-      categoriaActiva === 'Todos'
-        ? productos
-        : productos.filter((p) => (p.categoria || '').trim() === categoriaActiva);
-
     const busqueda = normalizarTexto(buscadorVentaEl.value.trim());
+    // Al buscar se busca en todo el menú, no solo en la categoría abierta.
+    const base = busqueda || categoriaActiva === TODO
+      ? productos
+      : productos.filter((p) => (p.categoria || '').trim() === categoriaActiva);
     const visibles = busqueda
-      ? porCategoria.filter((p) => normalizarTexto(p.nombre).includes(busqueda))
-      : porCategoria;
+      ? base.filter((p) => normalizarTexto(p.nombre).includes(busqueda))
+      : base;
 
     // Se revocan las URLs de fotos del render anterior para no acumular memoria.
     urlsFotosGrilla.forEach((url) => URL.revokeObjectURL(url));
@@ -358,22 +388,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     visibles.forEach((producto) => {
       const tarjeta = document.createElement('button');
       tarjeta.type = 'button';
-      tarjeta.className = 'tarjeta-venta-producto';
+      tarjeta.className = 'tarjeta-venta-producto platillo';
+      tarjeta.dataset.productoId = String(producto.id);
 
-      let fotoHtml = '';
+      let fotoHtml = '<span class="platillo__sinfoto" aria-hidden="true">🍽️</span>';
       if (producto.imagenBlob) {
         const url = URL.createObjectURL(producto.imagenBlob);
         urlsFotosGrilla.push(url);
-        fotoHtml = `<img src="${url}" class="tarjeta-venta-producto__foto" alt="" />`;
+        fotoHtml = `<img src="${url}" class="tarjeta-venta-producto__foto platillo__foto" alt="" loading="lazy" />`;
       }
 
       tarjeta.innerHTML = `
         ${fotoHtml}
-        <span class="tarjeta-venta-producto__nombre">${escaparHtml(producto.nombre)}</span>
-        <span class="tarjeta-venta-producto__precio">${formatearMoneda(producto.precio)}</span>
+        <span class="platillo__cantidad oculto" aria-hidden="true"></span>
+        <span class="platillo__pie">
+          <span class="tarjeta-venta-producto__nombre platillo__nombre">${escaparHtml(producto.nombre)}</span>
+          <span class="tarjeta-venta-producto__precio platillo__precio">${formatearMoneda(producto.precio)}</span>
+        </span>
       `;
-      tarjeta.addEventListener('click', () => agregarAlCarrito(producto));
+      tarjeta.setAttribute('aria-label', `Agregar ${producto.nombre}, ${formatearMoneda(producto.precio)}`);
+      tarjeta.addEventListener('click', () => {
+        agregarAlCarrito(producto);
+        tarjeta.classList.remove('platillo--agregado');
+        void tarjeta.offsetWidth;
+        tarjeta.classList.add('platillo--agregado');
+      });
       grillaEl.appendChild(tarjeta);
+    });
+    actualizarCantidadesEnMenu();
+  }
+
+  // Muestra en cada foto cuántos lleva ya la comanda.
+  function actualizarCantidadesEnMenu() {
+    const porProducto = {};
+    carrito.forEach((l) => { porProducto[l.productoId] = (porProducto[l.productoId] || 0) + l.cantidad; });
+    grillaEl.querySelectorAll('.platillo').forEach((t) => {
+      const n = porProducto[t.dataset.productoId] || 0;
+      const insignia = t.querySelector('.platillo__cantidad');
+      insignia.textContent = n ? `${n}` : '';
+      insignia.classList.toggle('oculto', !n);
+      t.classList.toggle('platillo--en-comanda', !!n);
     });
   }
 
@@ -396,6 +450,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         cantidad: 1,
         extra: 0,
         nota: '',
+        enviado: 0,
       });
     }
     renderizarCarrito();
@@ -452,7 +507,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const destino = esNormal
         ? resultado.find((l) => l.productoId === linea.productoId && !(l.extra > 0) && !l.nota)
         : null;
-      if (destino) destino.cantidad += linea.cantidad;
+      if (destino) {
+        destino.cantidad += linea.cantidad;
+        destino.enviado = (destino.enviado || 0) + (linea.enviado || 0);
+      }
       else resultado.push(linea);
     });
     carrito = resultado;
@@ -478,6 +536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Solo algunas unidades llevan el extra: se separan en otra línea.
       if (extra > 0 || nota) {
         linea.cantidad -= unidades;
+        linea.enviado = Math.min(linea.enviado || 0, linea.cantidad);
         carrito.splice(indice + 1, 0, {
           lineaId: siguienteLineaId++,
           productoId: linea.productoId,
@@ -486,6 +545,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           cantidad: unidades,
           extra,
           nota,
+          enviado: 0,
         });
       }
     } else {
@@ -502,6 +562,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const linea = carrito.find((l) => l.lineaId === lineaId);
     if (!linea) return;
     linea.cantidad += delta;
+    if ((linea.enviado || 0) > linea.cantidad) linea.enviado = Math.max(linea.cantidad, 0);
     if (linea.cantidad <= 0) {
       carrito = carrito.filter((l) => l.lineaId !== lineaId);
     }
@@ -539,23 +600,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         const notaHtml = linea.nota
           ? `<span class="carrito-linea__nota">${escaparHtml(linea.nota)}</span>`
           : '';
+        const enviado = Math.min(linea.enviado || 0, linea.cantidad);
+        const cocinaHtml = enviado === 0
+          ? '<span class="carrito-linea__cocina carrito-linea__cocina--nuevo">Nuevo</span>'
+          : enviado < linea.cantidad
+            ? `<span class="carrito-linea__cocina">${enviado} en cocina · ${linea.cantidad - enviado} nuevo</span>`
+            : '<span class="carrito-linea__cocina">En cocina</span>';
         const fila = document.createElement('div');
-        fila.className = 'carrito-linea';
+        fila.className = 'carrito-linea' + (enviado < linea.cantidad ? ' carrito-linea--nueva' : '');
         fila.innerHTML = `
           <div class="carrito-linea__info">
             <span class="carrito-linea__nombre">${escaparHtml(linea.nombre)}</span>
-            <span class="carrito-linea__precio">${formatearMoneda(linea.precio)} c/u</span>
+            <span class="carrito-linea__precio">${formatearMoneda(linea.precio)} c/u ${cocinaHtml}</span>
             ${extraHtml}
             ${notaHtml}
           </div>
           <div class="carrito-linea__stepper">
-            <button type="button" class="boton-stepper" data-accion="restar">−</button>
+            <button type="button" class="boton-stepper" data-accion="restar" aria-label="Quitar uno">−</button>
             <span class="carrito-linea__cantidad">${linea.cantidad}</span>
-            <button type="button" class="boton-stepper" data-accion="sumar">+</button>
-            <button type="button" class="boton-icono carrito-linea__extra-boton" title="Cargo extra / nota">✏️</button>
+            <button type="button" class="boton-stepper" data-accion="sumar" aria-label="Agregar uno">+</button>
+            <button type="button" class="boton-icono carrito-linea__extra-boton" title="Nota para cocina o cargo extra" aria-label="Nota o cargo extra">✏️</button>
           </div>
           <span class="carrito-linea__subtotal">${formatearMoneda(subtotal)}</span>
-          <button type="button" class="boton-icono boton-icono--eliminar carrito-linea__eliminar" title="Eliminar">🗑️</button>
+          <button type="button" class="boton-icono boton-icono--eliminar carrito-linea__eliminar" title="Eliminar" aria-label="Eliminar ${escaparHtml(linea.nombre)}">🗑️</button>
         `;
 
         fila.querySelector('[data-accion="restar"]').addEventListener('click', () =>
@@ -576,8 +643,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     carritoTotalMontoEl.textContent = formatearMoneda(calcularTotal());
+    cobroTotalMontoEl.textContent = formatearMoneda(calcularTotal());
     if (metodoPago === 'efectivo') actualizarVuelto();
     ocultarError();
+    actualizarCantidadesEnMenu();
+    actualizarBotonesComanda();
+    guardarCuentaPronto();
   }
 
   function limpiarCamposDomicilio() {
@@ -829,6 +900,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         clienteDireccion: esDomicilio ? direccionCliente : '',
         telefonoAlterno: esDomicilio ? telefonoAlterno : '',
         notasEntrega: esDomicilio ? notasEntrega : '',
+        etiquetaPedido: cuenta ? cuenta.etiqueta : '',
       });
 
       for (const linea of carrito) {
@@ -845,7 +917,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
       }
 
+      // Lo que no se había mandado a cocina se manda ahora (pedido para
+      // llevar cobrado de una vez) y la mesa queda libre.
+      if (cuenta) {
+        cuenta.lineas = carrito;
+        try {
+          await Cuentas.enviarACocina(cuenta, { guardarCuenta: false });
+        } catch (err) {
+          console.error('No se pudo mandar a cocina', err);
+        }
+        await Cuentas.eliminar(cuenta.clave);
+        cuentaCerrada = true;
+      }
+      fondoCobroEl.classList.add('oculto');
+
       mostrarRecibo({
+        etiquetaPedido: cuenta ? cuenta.etiqueta : '',
         numeroRecibo,
         fecha,
         cajero: vendedor.nombre,
@@ -932,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ${venta.direccionNegocio ? `<p class="recibo-meta">${escaparHtml(venta.direccionNegocio)}</p>` : ''}
       ${venta.telefonoNegocio ? `<p class="recibo-meta">Tel: ${escaparHtml(venta.telefonoNegocio)}</p>` : ''}
       <p class="recibo-meta">${fechaTexto}</p>
-      <p class="recibo-meta">Recibo #${venta.numeroRecibo}</p>
+      <p class="recibo-meta">Recibo #${venta.numeroRecibo}${venta.etiquetaPedido ? ` · ${escaparHtml(venta.etiquetaPedido)}` : ''}</p>
       <p class="recibo-meta">Atendió: ${escaparHtml(venta.cajero)}</p>
       <hr class="recibo-separador" />
       <div class="recibo-lineas">${filasHtml}</div>
@@ -1196,10 +1283,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 'image/png');
   });
 
+  // Después de cobrar se regresa al salón (la mesa ya quedó libre).
   botonNuevaVenta.addEventListener('click', () => {
     fondoRecibo.classList.add('oculto');
     enlaceDescargaRecibo.classList.add('oculto');
     reciboContenidoEl.innerHTML = '';
+    if (cuentaCerrada) window.location.href = 'inicio.html';
   });
 
   document.getElementById('boton-cerrar-recibo-x').addEventListener('click', () => {
@@ -1207,11 +1296,178 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   fondoRecibo.addEventListener('click', (e) => {
-    if (e.target === fondoRecibo) {
-      fondoRecibo.classList.add('oculto');
+    if (e.target === fondoRecibo) botonNuevaVenta.click();
+  });
+
+  // ---------- Cuenta de la mesa / pedido para llevar ----------
+  const fondoCobroEl = document.getElementById('fondo-cobro');
+  const cobroTotalMontoEl = document.getElementById('cobro-total-monto');
+  const botonCobrarEl = document.getElementById('boton-cobrar');
+  const botonEnviarCocinaEl = document.getElementById('boton-enviar-cocina');
+  const comandaTituloEl = document.getElementById('comanda-titulo');
+  const comandaSubEl = document.getElementById('comanda-sub');
+  const comandaIconoEl = document.getElementById('comanda-icono');
+  const comandaNotaEl = document.getElementById('comanda-nota');
+  const campoNombreLlevarEl = document.getElementById('campo-nombre-llevar');
+  const pedidoNombreEl = document.getElementById('pedido-nombre');
+  const fondoMesasEl = document.getElementById('fondo-mesas');
+  const selectorMesasEl = document.getElementById('selector-mesas');
+  const avisoFlotanteEl = document.getElementById('aviso-flotante');
+  let cuentaCerrada = false;
+  let temporizadorGuardar = null;
+
+  function avisar(texto) {
+    avisoFlotanteEl.textContent = texto;
+    avisoFlotanteEl.classList.remove('oculto');
+    clearTimeout(avisar.t);
+    avisar.t = setTimeout(() => avisoFlotanteEl.classList.add('oculto'), 2200);
+  }
+
+  function pintarCabeceraCuenta() {
+    if (!cuenta) return;
+    const esMesa = cuenta.tipo === 'mesa';
+    comandaIconoEl.textContent = esMesa ? String(cuenta.numero) : '🥡';
+    comandaIconoEl.classList.toggle('comanda-cabecera__icono--mesa', esMesa);
+    comandaTituloEl.textContent = esMesa ? `Mesa ${cuenta.numero}` : `Para llevar #${cuenta.numero}`;
+    comandaSubEl.textContent = cuenta.lineas.length || carrito.length
+      ? `${Cuentas.minutosDesde(cuenta.abiertaEn) < 1 ? 'Abierta ahora' : 'Abierta hace ' + Cuentas.textoTiempo(cuenta.abiertaEn)} · cambiar`
+      : 'Toca para cambiar de mesa';
+    campoNombreLlevarEl.classList.toggle('oculto', esMesa);
+    document.title = `${comandaTituloEl.textContent} - Antojos del Sol`;
+  }
+
+  function actualizarBotonesComanda() {
+    const nuevos = carrito.reduce((s, l) => s + Math.max(0, l.cantidad - (l.enviado || 0)), 0);
+    const hay = carrito.length > 0;
+    botonCobrarEl.disabled = !hay;
+    botonCobrarEl.textContent = hay ? `Cobrar ${formatearMoneda(calcularSubtotalProductos())}` : 'Cobrar';
+    botonEnviarCocinaEl.disabled = nuevos === 0;
+    botonEnviarCocinaEl.textContent = nuevos > 0
+      ? `Enviar a cocina (${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'})`
+      : 'Todo está en cocina';
+    if (!hay) botonEnviarCocinaEl.textContent = 'Enviar a cocina';
+    comandaNotaEl.textContent = hay && nuevos === 0
+      ? 'La cocina ya tiene todo. Puedes agregar más o cobrar cuando pidan la cuenta.'
+      : '';
+    pintarCabeceraCuenta();
+  }
+
+  // Guarda la cuenta medio segundo después del último cambio. Si queda vacía
+  // y no se mandó nada a cocina, se borra (la mesa vuelve a estar libre).
+  function guardarCuentaPronto() {
+    if (!cuenta || cuentaCerrada) return;
+    clearTimeout(temporizadorGuardar);
+    temporizadorGuardar = setTimeout(guardarCuentaAhora, 400);
+  }
+
+  async function guardarCuentaAhora() {
+    clearTimeout(temporizadorGuardar);
+    if (!cuenta || cuentaCerrada) return;
+    cuenta.lineas = carrito.map((l) => ({ ...l }));
+    try {
+      if (cuenta.lineas.length === 0) {
+        await Cuentas.eliminar(cuenta.clave);
+        cuenta.abiertaEn = Date.now();
+      } else {
+        await Cuentas.guardar(cuenta);
+      }
+    } catch (err) {
+      console.error('No se pudo guardar la cuenta', err);
+    }
+  }
+  window.addEventListener('pagehide', () => { guardarCuentaAhora(); });
+
+  pedidoNombreEl.addEventListener('input', () => {
+    if (!cuenta || cuenta.tipo !== 'llevar') return;
+    cuenta.nombreCliente = pedidoNombreEl.value.trim();
+    cuenta.etiqueta = Cuentas.etiquetaDe(cuenta);
+    guardarCuentaPronto();
+  });
+
+  async function cargarCuenta() {
+    const params = new URLSearchParams(window.location.search);
+    const clave = params.get('cuenta');
+    if (clave) {
+      cuenta = await Cuentas.obtener(clave);
+      if (!cuenta) {
+        const m = /^mesa-(\d+)$/.exec(clave);
+        cuenta = m ? Cuentas.nuevaMesa(parseInt(m[1], 10)) : await Cuentas.nuevaParaLlevar();
+      }
+    } else {
+      cuenta = await Cuentas.nuevaParaLlevar();
+      // Se cambia la dirección para que al recargar no se cree otro número.
+      history.replaceState(null, '', `venta.html?cuenta=${cuenta.clave}`);
+    }
+    carrito = (cuenta.lineas || []).map((l) => ({ ...l, enviado: l.enviado || 0 }));
+    siguienteLineaId = carrito.reduce((m, l) => Math.max(m, l.lineaId || 0), 0) + 1;
+    pedidoNombreEl.value = cuenta.nombreCliente || '';
+    pintarCabeceraCuenta();
+  }
+
+  botonEnviarCocinaEl.addEventListener('click', async () => {
+    if (!cuenta || botonEnviarCocinaEl.disabled) return;
+    botonEnviarCocinaEl.disabled = true;
+    cuenta.lineas = carrito;
+    try {
+      const comanda = await Cuentas.enviarACocina(cuenta);
+      if (!comanda) return;
+      renderizarCarrito();
+      avisar(`🍳 Comanda enviada a cocina · ${cuenta.etiqueta}`);
+      if (cuenta.tipo === 'mesa') {
+        setTimeout(() => { window.location.href = 'inicio.html'; }, 900);
+      }
+    } catch (err) {
+      mostrarError('No se pudo enviar a cocina. Intenta de nuevo.');
+      actualizarBotonesComanda();
     }
   });
 
+  botonCobrarEl.addEventListener('click', () => {
+    if (carrito.length === 0) return;
+    cobroTotalMontoEl.textContent = formatearMoneda(calcularTotal());
+    document.getElementById('cobro-titulo').textContent = `Cobrar · ${cuenta ? cuenta.etiqueta : ''}`;
+    // Para llevar: si escribieron el nombre, se usa para Pedidos Ya.
+    if (cuenta && cuenta.nombreCliente && !pedidosYaNombreEl.value) pedidosYaNombreEl.value = cuenta.nombreCliente;
+    ocultarError();
+    fondoCobroEl.classList.remove('oculto');
+  });
+  const cerrarCobro = () => fondoCobroEl.classList.add('oculto');
+  document.getElementById('boton-cerrar-cobro-x').addEventListener('click', cerrarCobro);
+  fondoCobroEl.addEventListener('click', (e) => { if (e.target === fondoCobroEl) cerrarCobro(); });
+
+  // ---------- Cambiar de mesa ----------
+  async function abrirSelectorMesas() {
+    let cuentas = [];
+    try { cuentas = await Cuentas.listar(); } catch (err) { cuentas = []; }
+    selectorMesasEl.innerHTML = '';
+    for (let n = 1; n <= Cuentas.NUM_MESAS; n++) {
+      const c = cuentas.find((x) => x.clave === `mesa-${n}` && x.lineas.length);
+      const actual = cuenta && cuenta.clave === `mesa-${n}`;
+      const b = document.createElement('a');
+      b.href = `venta.html?cuenta=mesa-${n}`;
+      b.className = 'selector-mesa' + (c ? ' selector-mesa--ocupada' : '') + (actual ? ' selector-mesa--actual' : '');
+      b.innerHTML = `<strong>${n}</strong><small>${actual ? 'Aquí estás' : c ? formatearMoneda(Cuentas.totalLineas(c.lineas)) : 'Libre'}</small>`;
+      selectorMesasEl.appendChild(b);
+    }
+    const llevar = document.createElement('a');
+    llevar.href = 'venta.html?nuevo=llevar';
+    llevar.className = 'selector-mesa selector-mesa--llevar';
+    llevar.innerHTML = '<strong>🥡</strong><small>Para llevar</small>';
+    selectorMesasEl.appendChild(llevar);
+    selectorMesasEl.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await guardarCuentaAhora();
+        window.location.href = a.getAttribute('href');
+      });
+    });
+    fondoMesasEl.classList.remove('oculto');
+  }
+  document.getElementById('boton-cambiar-mesa').addEventListener('click', abrirSelectorMesas);
+  document.getElementById('boton-cerrar-mesas-x').addEventListener('click', () => fondoMesasEl.classList.add('oculto'));
+  fondoMesasEl.addEventListener('click', (e) => { if (e.target === fondoMesasEl) fondoMesasEl.classList.add('oculto'); });
+
+  await cargarCuenta();
   await cargarProductos();
   await cargarClientes();
   await cargarBancos();

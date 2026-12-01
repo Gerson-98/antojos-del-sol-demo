@@ -200,6 +200,21 @@ const Auth = {
     return sesion;
   },
 
+  // Demo sin inicio de sesión: entra directo con el usuario indicado (o con
+  // el primer administrador activo). Cambiar de perfil usa lo mismo.
+  async entrarComo(id = null) {
+    const usuarios = (await DB.obtenerTodos(DB.STORES.USUARIOS)).filter(
+      (u) => u.activo !== false && u.rol !== 'vendedor'
+    );
+    const elegido = id != null
+      ? usuarios.find((u) => u.id === id)
+      : usuarios.find((u) => u.rol === 'administrador' || u.rol === 'dueña') || usuarios[0];
+    if (!elegido) return null;
+    const sesion = { id: elegido.id, nombre: elegido.nombre, usuario: elegido.usuario, rol: elegido.rol };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sesion));
+    return sesion;
+  },
+
   logout() {
     localStorage.removeItem(SESSION_KEY);
   },

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Vender - Antojos del Sol</title>
+  <title>Pedido - Antojos del Sol</title>
 
   <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#f2663a" />
+  <meta name="theme-color" content="#e8505b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Antojos del Sol" />
@@ -14,71 +14,96 @@
 
   <link rel="stylesheet" href="../css/styles.css" />
   <link rel="stylesheet" href="../css/movil.css" />
+  <link rel="stylesheet" href="../css/sol.css" />
 </head>
-<body>
+<body class="sol">
   <div class="app-shell">
-    <header class="app-header">
-      <div class="app-header__izquierda">
-        <img src="../icons/logo.png" alt="Antojos del Sol" class="logo-imagen--header" />
-        <h1 class="app-header__titulo">Antojos del Sol</h1>
-      </div>
+    <header id="barra" data-seccion="pedido"></header>
 
-      <nav class="app-nav">
-        <a href="inicio.html">🏠 Inicio</a>
-        <a href="venta.html" class="activo">🛒 Vender</a>
-        <a href="caja.html">💵 Caja</a>
-        <a href="productos.html">📦 Productos</a>
-        <a href="clientes.html">👤 Clientes</a>
-        <a href="reportes.html" id="nav-reportes">📊 Reportes</a>
-        <a href="respaldo.html" id="nav-respaldo">☁️ Respaldo</a>
-        <a href="usuarios.html" id="nav-usuarios">⚙️ Usuarios</a>
-      </nav>
-
-      <div class="app-header__derecha">
-        <span class="app-header__usuario" id="nombre-usuario-activo"></span>
-        <button class="boton-salir" id="boton-salir">Salir</button>
-      </div>
-    </header>
-
-    <main class="app-main app-main--venta">
+    <main class="sol-main app-main--venta pedido">
 
       <div id="aviso-caja-cerrada" class="aviso-caja-cerrada oculto">
         <span class="icono">🔒</span>
         <h2>No hay una caja abierta</h2>
-        <p>Antes de registrar ventas, alguien debe abrir la caja del turno (contar el efectivo inicial).</p>
+        <p>Antes de tomar pedidos, alguien debe abrir la caja del turno (contar el efectivo inicial).</p>
         <a href="caja.html" class="boton boton-primario boton-ancho-auto">Ir a abrir caja</a>
       </div>
 
       <div class="venta-layout" id="venta-layout">
 
-        <section class="venta-productos">
-          <input
-            type="search"
-            id="buscador-venta"
-            class="buscador-productos"
-            placeholder="Buscar producto..."
-          />
-
-          <div class="venta-categorias" id="venta-categorias"></div>
+        <section class="venta-productos" aria-label="Menú">
+          <div class="menu-cabecera">
+            <div class="venta-categorias" id="venta-categorias" role="tablist" aria-label="Categorías del menú"></div>
+            <label class="buscador-sol">
+              <span class="visualmente-oculto">Buscar en el menú</span>
+              <input type="search" id="buscador-venta" class="buscador-productos" placeholder="Buscar platillo…" />
+            </label>
+          </div>
 
           <div id="venta-grilla" class="venta-grilla"></div>
 
           <div id="venta-estado-vacio" class="estado-vacio oculto">
-            <span class="icono">📦</span>
-            <p>No hay productos activos en el catálogo.</p>
+            <span class="icono">🍽️</span>
+            <p>No hay platillos con ese nombre.</p>
           </div>
         </section>
 
-        <aside class="venta-carrito">
-          <h2 class="venta-carrito__titulo">Ticket</h2>
-
-          <div id="carrito-lista" class="carrito-lista"></div>
-
-          <div id="carrito-vacio" class="estado-vacio">
-            <span class="icono">🛒</span>
-            <p>Toca un producto para agregarlo.</p>
+        <aside class="venta-carrito" aria-label="Comanda">
+          <div class="comanda-cabecera">
+            <button type="button" class="comanda-cabecera__mesa" id="boton-cambiar-mesa" aria-label="Cambiar de mesa">
+              <span class="comanda-cabecera__icono" id="comanda-icono">🪑</span>
+              <span>
+                <span class="comanda-cabecera__titulo" id="comanda-titulo">Mesa</span>
+                <small id="comanda-sub">Cambiar mesa</small>
+              </span>
+              <span class="comanda-cabecera__flecha" aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <div class="campo campo--compacto oculto" id="campo-nombre-llevar">
+            <label for="pedido-nombre">Nombre para llamar al cliente</label>
+            <input type="text" id="pedido-nombre" placeholder="Ej. Carlos" autocomplete="off" />
           </div>
 
+          <h2 class="venta-carrito__titulo visualmente-oculto">Comanda</h2>
+          <div id="carrito-lista" class="carrito-lista"></div>
+
+          <div id="carrito-vacio" class="estado-vacio comanda-vacia">
+            <span class="icono">🍳</span>
+            <p>Toca un platillo del menú para agregarlo.</p>
+          </div>
+
+          <div class="carrito-total">
+            <span>Total</span>
+            <span id="carrito-total-monto">Q 0.00</span>
+          </div>
+
+          <div class="comanda-acciones">
+            <button type="button" class="boton boton-cocina" id="boton-enviar-cocina" disabled>
+              Enviar a cocina
+            </button>
+            <button type="button" class="boton boton-primario" id="boton-cobrar" disabled>
+              Cobrar
+            </button>
+          </div>
+          <p class="comanda-nota" id="comanda-nota"></p>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Cobro -->
+  <div class="fondo-modal oculto" id="fondo-cobro">
+    <div class="tarjeta-modal tarjeta-cobro" role="dialog" aria-modal="true" aria-labelledby="cobro-titulo">
+      <button type="button" class="boton-cerrar-modal-x" id="boton-cerrar-cobro-x" aria-label="Cerrar">✕</button>
+      <h3 id="cobro-titulo">Cobrar</h3>
+      <div class="cobro-total">
+        <span>Total a cobrar</span>
+        <strong id="cobro-total-monto">Q 0.00</strong>
+      </div>
+
+      <div class="cobro-columnas">
+        <div class="cobro-col">
           <div class="campo campo--compacto campo-cliente">
             <label for="venta-cliente-select">👤 Cliente (opcional)</label>
             <div class="fila-campo-mas-boton fila-campo-mas-boton--compacta">
@@ -137,12 +162,8 @@
               </div>
             </div>
           </div>
-
-          <div class="carrito-total">
-            <span>Total</span>
-            <span id="carrito-total-monto">Q 0.00</span>
-          </div>
-
+        </div>
+        <div class="cobro-col">
           <div class="metodo-pago">
             <button type="button" class="chip-pago" data-metodo="efectivo">Efectivo</button>
             <button type="button" class="chip-pago" data-metodo="tarjeta">Tarjeta</button>
@@ -185,13 +206,23 @@
           <div class="mensaje-error" id="venta-error"></div>
 
           <button type="button" class="boton boton-primario" id="boton-confirmar-venta">
-            Confirmar venta
+            Confirmar cobro
           </button>
-        </aside>
-
+        </div>
       </div>
-    </main>
+    </div>
   </div>
+
+  <!-- Elegir mesa -->
+  <div class="fondo-modal oculto" id="fondo-mesas">
+    <div class="tarjeta-modal tarjeta-mesas" role="dialog" aria-modal="true" aria-labelledby="mesas-titulo">
+      <button type="button" class="boton-cerrar-modal-x" id="boton-cerrar-mesas-x" aria-label="Cerrar">✕</button>
+      <h3 id="mesas-titulo">¿Para qué mesa es el pedido?</h3>
+      <div class="selector-mesas" id="selector-mesas"></div>
+    </div>
+  </div>
+
+  <div class="aviso-flotante oculto" id="aviso-flotante" role="status" aria-live="polite"></div>
 
   <!-- Extra / ajuste de precio por línea del carrito -->
   <div class="fondo-modal oculto" id="fondo-extra-linea">
@@ -229,7 +260,7 @@
       <div class="modal-acciones">
         <button type="button" class="boton boton-primario" id="boton-imprimir-directo">🖨️ Imprimir</button>
         <button type="button" class="boton boton-secundario" id="boton-compartir-recibo">Compartir imagen</button>
-        <button type="button" class="boton boton-primario" id="boton-nueva-venta">Nueva venta</button>
+        <button type="button" class="boton boton-primario" id="boton-nueva-venta">Listo</button>
       </div>
 
       <a id="enlace-descarga-recibo" class="enlace-descarga oculto" download="recibo.png">
@@ -271,6 +302,8 @@
   <script src="../js/sha256.js"></script>
   <script src="../js/db.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/barra.js"></script>
+  <script src="../js/cuentas.js"></script>
   <script src="../js/pin.js"></script>
   <script src="../js/impresora-ble.js"></script>
   <script src="../js/venta.js"></script>

@@ -3,76 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Antojos del Sol - Control de Ventas</title>
+  <title>Antojos del Sol - Desayunos y antojitos</title>
 
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#f2663a" />
+  <meta name="theme-color" content="#e8505b" />
 
-  <!-- Soporte específico para "Agregar a inicio" en iOS/Safari -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Antojos del Sol" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="stylesheet" href="css/movil.css" />
+  <link rel="stylesheet" href="css/sol.css" />
 </head>
-<body>
-  <div class="pantalla-login">
-    <div class="tarjeta-login">
-      <div class="tarjeta-login__logo">
-        <img src="icons/logo.png" alt="Antojos del Sol" class="logo-imagen" />
-      </div>
-      <h1 id="titulo-app">Iniciar sesión</h1>
-      <p class="subtitulo" id="subtitulo-app">Antojos del Sol</p>
-
-      <!-- Login normal -->
-      <form id="form-login" class="oculto">
-        <div class="mensaje-error" id="error-login"></div>
-
-        <div class="campo">
-          <label for="login-usuario">Usuario</label>
-          <input type="text" id="login-usuario" autocomplete="username" autocapitalize="none" required />
-        </div>
-
-        <div class="campo">
-          <label for="login-password">Contraseña</label>
-          <input type="password" id="login-password" autocomplete="current-password" required />
-        </div>
-
-        <button type="submit" class="boton boton-primario">Entrar</button>
-      </form>
-
-      <!-- Primer arranque: crear cuenta de dueña -->
-      <form id="form-setup" class="oculto">
-        <div class="mensaje-error" id="error-setup"></div>
-
-        <div class="campo">
-          <label for="setup-nombre">Tu nombre</label>
-          <input type="text" id="setup-nombre" autocomplete="name" required />
-        </div>
-
-        <div class="campo">
-          <label for="setup-usuario">Usuario</label>
-          <input type="text" id="setup-usuario" autocomplete="username" autocapitalize="none" required />
-        </div>
-
-        <div class="campo">
-          <label for="setup-password">Contraseña</label>
-          <input type="password" id="setup-password" autocomplete="new-password" required />
-        </div>
-
-        <div class="campo">
-          <label for="setup-password-confirma">Confirmar contraseña</label>
-          <input type="password" id="setup-password-confirma" autocomplete="new-password" required />
-        </div>
-
-        <button type="submit" class="boton boton-primario">Crear cuenta y entrar</button>
-      </form>
-
-      <p class="pie-login">Versión de demostración · Usuario: <b>demo</b> · Contraseña: <b>demo</b></p>
-      <p class="pie-login"><button type="button" id="boton-restablecer-demo" style="background:none;border:0;color:inherit;text-decoration:underline;font-size:inherit;padding:0">Restablecer datos de ejemplo</button></p>
-    </div>
+<body class="sol-arranque">
+  <!-- Sin inicio de sesión: la demo abre directo en el salón. -->
+  <div class="arranque">
+    <div class="arranque__sol" aria-hidden="true"></div>
+    <img src="icons/logo.png" alt="" class="arranque__logo" />
+    <h1>Antojos del Sol</h1>
+    <p id="arranque-mensaje">Preparando el salón…</p>
   </div>
 
   <script src="js/sha256.js"></script>

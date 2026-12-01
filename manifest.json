@@ -1,13 +1,13 @@
 {
   "name": "Antojos del Sol - Control de Ventas",
   "short_name": "Antojos del Sol",
-  "description": "Punto de venta de desayunos, antojitos, chocobananos y helados",
+  "description": "Punto de venta para desayunos y antojitos: mesas, menú en fotos y tablero de cocina",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#fff8e1",
-  "theme_color": "#f2663a",
+  "orientation": "any",
+  "background_color": "#fff5e8",
+  "theme_color": "#e8505b",
   "icons": [
     {
       "src": "icons/icon-192.png",

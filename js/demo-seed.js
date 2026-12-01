@@ -7,32 +7,50 @@
 const DemoSeed = (() => {
   const CATALOGO = [
     // [nombre, precio, categoría, foto]
-    ['Huevos a la mexicana', 25, 'Desayunos', 'huevos'],
-    ['Hot cakes con miel', 22, 'Desayunos', 'hotcakes'],
-    ['Chilaquiles verdes', 28, 'Desayunos', 'chilaquiles'],
-    ['Molletes (2)', 20, 'Desayunos', 'molletes'],
-    ['Tostadas de pollo (2)', 18, 'Antojitos', 'tostadas'],
-    ['Elote en vaso', 15, 'Antojitos', 'elote'],
-    ['Tacos dorados (3)', 20, 'Antojitos', 'tacos'],
-    ['Chocobanano clásico', 10, 'Chocobananos', 'choco1'],
-    ['Chocobanano con chispas', 12, 'Chocobananos', 'choco2'],
-    ['Chocobanano con cacahuate', 12, 'Chocobananos', 'choco3'],
-    ['Cono de vainilla', 8, 'Helados', 'cono'],
-    ['Banana split', 30, 'Helados', 'split'],
-    ['Copa de fresa', 18, 'Helados', 'copa'],
-    ['Licuado de fresa', 18, 'Bebidas', 'licuado'],
+    ['Desayuno chapín', 38, 'Desayunos', 'desayuno-chapin'],
+    ['Desayuno típico con aguacate', 42, 'Desayunos', 'desayuno-tipico'],
+    ['Huevos estrellados', 28, 'Desayunos', 'huevos-estrellados'],
+    ['Huevos revueltos con pan', 26, 'Desayunos', 'huevos-revueltos'],
+    ['Huevos rancheros', 35, 'Desayunos', 'huevos-rancheros'],
+    ['Omelette de jamón', 32, 'Desayunos', 'omelette'],
+    ['Panqueques con miel (3)', 28, 'Desayunos', 'panqueques'],
+    ['Pan francés con fruta', 32, 'Desayunos', 'pan-frances'],
+    ['Waffles con banano', 30, 'Desayunos', 'waffles'],
+    ['Fruta con yogur y granola', 25, 'Desayunos', 'yogur-granola'],
+    ['Plátanos fritos', 18, 'Desayunos', 'platanos-fritos'],
+    ['Tamal colorado', 15, 'Antojitos', 'tamal-colorado'],
+    ['Chuchitos (3)', 18, 'Antojitos', 'chuchitos'],
+    ['Shuco', 20, 'Antojitos', 'shuco'],
+    ['Pupusas (2)', 20, 'Antojitos', 'pupusas'],
+    ['Empanadas (3)', 22, 'Antojitos', 'empanadas'],
+    ['Tacos dorados (3)', 22, 'Antojitos', 'tacos-dorados'],
+    ['Elote en vaso', 15, 'Antojitos', 'elote-vaso'],
+    ['Café americano', 10, 'Bebidas', 'cafe-americano'],
+    ['Capuchino', 18, 'Bebidas', 'capuchino'],
+    ['Chocolate caliente', 15, 'Bebidas', 'chocolate'],
+    ['Licuado de banano', 18, 'Bebidas', 'licuado-banano'],
+    ['Licuado de fresa', 20, 'Bebidas', 'licuado-fresa'],
+    ['Jugo de naranja', 15, 'Bebidas', 'jugo-naranja'],
+    ['Rosa de jamaica', 10, 'Bebidas', 'rosa-jamaica'],
+    ['Limonada con hierbabuena', 12, 'Bebidas', 'limonada'],
+    ['Chocobanano con manía', 10, 'Postres', 'chocobanano'],
+    ['Churros con chocolate', 20, 'Postres', 'churros'],
+    ['Flan de la casa', 15, 'Postres', 'flan'],
+    ['Pastel de fresas', 22, 'Postres', 'pastel-fresas'],
+    ['Banana split', 30, 'Postres', 'banana-split'],
+    ['Cono de helado', 8, 'Postres', 'cono-helado'],
   ];
 
   // Si cambian los datos de ejemplo (fotos, productos), subir este número:
   // los dispositivos con datos de una versión anterior se renuevan al abrir.
-  const VERSION_DATOS = '2';
+  const VERSION_DATOS = '3';
   const CLAVE_VERSION = 'antojos_datos_version';
 
   const aleatorio = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
   async function cargarFoto(nombre) {
     try {
-      const r = await fetch(new URL(`assets/productos/${nombre}.jpg`, document.baseURI).href);
+      const r = await fetch(new URL(`assets/productos/${nombre}.webp`, document.baseURI).href);
       return r.ok ? await r.blob() : null;
     } catch (err) {
       return null; // sin internet y sin caché: el producto queda sin foto
@@ -42,8 +60,8 @@ const DemoSeed = (() => {
   async function construirDatos() {
     const ahora = Date.now();
     const usuarios = [
-      { id: 1, nombre: 'Administrador Demo', usuario: 'demo', rol: 'administrador', clave: 'demo' },
-      { id: 2, nombre: 'Cajero Demo', usuario: 'caja', rol: 'cajero', clave: 'caja' },
+      { id: 1, nombre: 'Doña Sol (dueña)', usuario: 'demo', rol: 'administrador', clave: 'demo' },
+      { id: 2, nombre: 'Andrea (mesera)', usuario: 'caja', rol: 'cajero', clave: 'caja' },
     ];
     for (const u of usuarios) {
       const { salt, hash } = await crearHashConSalt(u.clave);
@@ -54,14 +72,13 @@ const DemoSeed = (() => {
       delete u.clave;
     }
 
-    const productos = [];
-    for (let i = 0; i < CATALOGO.length; i++) {
-      const [nombre, precio, categoria, foto] = CATALOGO[i];
+    const fotos = await Promise.all(CATALOGO.map((c) => cargarFoto(c[3])));
+    const productos = CATALOGO.map(([nombre, precio, categoria], i) => {
       const p = { id: i + 1, nombre, precio, categoria, activo: true, creadoEn: ahora };
-      const blob = await cargarFoto(foto);
-      if (blob) p.imagenBlob = blob;
-      productos.push(p);
-    }
+      if (fotos[i]) p.imagenBlob = fotos[i];
+      return p;
+    });
+    const porNombre = (n) => productos.find((p) => p.nombre === n);
 
     // Ventas de los últimos 6 días (cajas cerradas) + el turno de hoy (abierto).
     const cajas = [];
@@ -93,6 +110,7 @@ const DemoSeed = (() => {
         const venta = {
           id: ventaId, numeroRecibo, fecha, usuarioId: Math.random() < 0.6 ? 2 : 1, metodoPago, total, cajaId,
           esDomicilio: false, esPedidosYa: false, tipoEntrega: 'local', costoEnvio: 0,
+          etiquetaPedido: Math.random() < 0.65 ? `Mesa ${aleatorio(1, 10)}` : 'Para llevar',
           clienteId: null, clienteNombre: '', clienteTelefono: '', clienteDireccion: '', telefonoAlterno: '', notasEntrega: '',
         };
         if (metodoPago === 'tarjeta') Object.assign(venta, { bancoId: 1, bancoNombre: 'Banco Demo', numeroTransaccion: String(aleatorio(100000, 999999)) });
@@ -128,12 +146,56 @@ const DemoSeed = (() => {
       montoContado: null, diferencia: null, cerrada: false,
     });
 
+    // Salón de hoy: mesas ocupadas y comandas en distintos estados para que
+    // el tablero de cocina y el salón se vean con movimiento.
+    const MIN = 60000;
+    const linea = (n, cantidad, enviado = cantidad, nota = '') => {
+      const p = porNombre(n);
+      return { productoId: p.id, nombre: p.nombre, precio: p.precio, cantidad, extra: 0, nota, enviado };
+    };
+    const abiertas = [
+      { clave: 'mesa-2', tipo: 'mesa', numero: 2, etiqueta: 'Mesa 2', hace: 34, estado: 'entregado',
+        lineas: [linea('Desayuno chapín', 2), linea('Café americano', 2), linea('Jugo de naranja', 1)] },
+      { clave: 'mesa-4', tipo: 'mesa', numero: 4, etiqueta: 'Mesa 4', hace: 12, estado: 'preparando',
+        lineas: [linea('Huevos rancheros', 1), linea('Panqueques con miel (3)', 1, 1, 'Sin mantequilla'), linea('Licuado de banano', 2)] },
+      { clave: 'mesa-5', tipo: 'mesa', numero: 5, etiqueta: 'Mesa 5', hace: 4, estado: 'pendiente',
+        lineas: [linea('Tamal colorado', 3), linea('Chocolate caliente', 3)] },
+      { clave: 'mesa-8', tipo: 'mesa', numero: 8, etiqueta: 'Mesa 8', hace: 21, estado: 'listo',
+        lineas: [linea('Pupusas (2)', 2), linea('Rosa de jamaica', 2), linea('Churros con chocolate', 1)] },
+      { clave: 'llevar-1', tipo: 'llevar', numero: 1, etiqueta: 'Para llevar #1 · Carlos', hace: 7, estado: 'preparando',
+        lineas: [linea('Shuco', 2), linea('Limonada con hierbabuena', 2)] },
+    ];
+    const cuentas = [];
+    const comandas = [];
+    abiertas.forEach((c, i) => {
+      const abiertaEn = ahora - c.hace * MIN;
+      c.lineas.forEach((l, k) => { l.lineaId = k + 1; });
+      cuentas.push({ clave: c.clave, tipo: c.tipo, numero: c.numero, etiqueta: c.etiqueta, lineas: c.lineas, abiertaEn, actualizadaEn: abiertaEn });
+      comandas.push({
+        id: i + 1, cuentaClave: c.clave, etiqueta: c.etiqueta, estado: c.estado, creadaEn: abiertaEn,
+        cambiadaEn: abiertaEn + Math.min(c.hace - 1, 6) * MIN,
+        lineas: c.lineas.map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, nota: l.nota })),
+      });
+    });
+    // Pedidos ya cobrados y entregados más temprano.
+    [['Mesa 1', 58, [['Huevos estrellados', 2], ['Capuchino', 2]]],
+     ['Para llevar', 46, [['Chuchitos (3)', 2], ['Café americano', 1]]],
+     ['Mesa 6', 40, [['Waffles con banano', 1], ['Licuado de fresa', 1]]]].forEach(([etiqueta, hace, ls]) => {
+      comandas.push({
+        id: comandas.length + 1, cuentaClave: '', etiqueta, estado: 'entregado',
+        creadaEn: ahora - hace * MIN, cambiadaEn: ahora - (hace - 15) * MIN,
+        lineas: ls.map(([n, cantidad]) => ({ nombre: n, cantidad, nota: '' })),
+      });
+    });
+
     return {
+      cuentas,
+      comandas,
       usuarios,
       productos,
       clientes: [],
       bancos: [{ id: 1, nombre: 'Banco Demo' }],
-      ajustes: [{ id: 1, telefonoNegocio: '5555-0000', direccionNegocio: 'Calle del Sol 12, Zona 1 (demo)' }],
+      ajustes: [{ id: 1, telefonoNegocio: '5555-0000', direccionNegocio: '4a. avenida 3-21, zona 1 (demo)' }],
       cajas,
       ventas,
       detalle_venta: detalle,

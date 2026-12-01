@@ -4,7 +4,7 @@
  */
 
 const DB_NAME = 'AntojosDelSolDB';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 const STORES = {
   USUARIOS: 'usuarios',
@@ -16,6 +16,8 @@ const STORES = {
   CLIENTES: 'clientes',
   BANCOS: 'bancos',
   AJUSTES: 'ajustes',
+  CUENTAS: 'cuentas',
+  COMANDAS: 'comandas',
 };
 
 let dbPromise = null;
@@ -119,6 +121,25 @@ function abrirDB() {
         // Datos del negocio configurables. Un solo registro (id 1):
         // { id: 1, telefonoNegocio, direccionNegocio }
         db.createObjectStore(STORES.AJUSTES, { keyPath: 'id' });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.CUENTAS)) {
+        // Cuenta abierta de una mesa o de un pedido para llevar (todavía sin
+        // cobrar). { clave: 'mesa-4' | 'llevar-12', tipo, numero, etiqueta,
+        //   lineas: [{ lineaId, productoId, nombre, precio, cantidad, extra,
+        //   nota, enviado }], abiertaEn, actualizadaEn }
+        db.createObjectStore(STORES.CUENTAS, { keyPath: 'clave' });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.COMANDAS)) {
+        // Lo que se manda a cocina. Tablero: pendiente → preparando → listo →
+        // entregado. { id, cuentaClave, etiqueta, lineas: [{ nombre,
+        //   cantidad, nota }], estado, creadaEn, cambiadaEn }
+        const comandas = db.createObjectStore(STORES.COMANDAS, {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        comandas.createIndex('creadaEn', 'creadaEn', { unique: false });
       }
     };
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Cocina - Antojos del Sol</title>
+
+  <link rel="manifest" href="../manifest.json" />
+  <meta name="theme-color" content="#e8505b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Antojos del Sol" />
+  <link rel="apple-touch-icon" href="../icons/icon-192.png" />
+
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/movil.css" />
+  <link rel="stylesheet" href="../css/sol.css" />
+</head>
+<body class="sol">
+  <div class="app-shell">
+    <header id="barra" data-seccion="cocina"></header>
+
+    <main class="sol-main cocina">
+      <div class="cocina-cabecera">
+        <div>
+          <h1>Tablero de cocina</h1>
+          <p>Toca el botón de cada comanda para pasarla a la siguiente columna.</p>
+        </div>
+        <span class="cocina-cabecera__aviso" id="cocina-actualizado"></span>
+      </div>
+      <div class="tablero" id="tablero"></div>
+    </main>
+  </div>
+
+  <script src="../js/sha256.js"></script>
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/barra.js"></script>
+  <script src="../js/cuentas.js"></script>
+  <script src="../js/cocina.js"></script>
+  <script src="../js/registrar-sw.js"></script>
+</body>
+</html>
